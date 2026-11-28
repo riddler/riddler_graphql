@@ -123,8 +123,8 @@ gate rather than a host.
 | `"state"` | Type | Fields |
 |---|---|---|
 | `"screen"` | `JourneyScreen` | `screen`, an object of `key` and `title`; `elements: RiddlerJSON!`; `moves`, an object of `outcomes` and `back`; `progress`, an object of `step` and `of`, nullable |
-| `"waiting"` | `JourneyWaiting` | `reason`; `retryAfterMs` |
-| `"done"` | `JourneyDone` | `result: RiddlerJSON` |
+| `"waiting"` | `JourneyWaiting` | `reason`, a string; `retryAfterMs`, an integer; the nullability of each is open ("What this does not decide") |
+| `"done"` | `JourneyDone` | `result`, a `RiddlerJSON` value; its nullability is open ("What this does not decide") |
 
 `title` is nullable, as the presented answer's schema allows a null title.
 `progress` is null exactly when the answer carries no `"progress"`, which is
