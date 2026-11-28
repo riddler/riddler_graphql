@@ -10,6 +10,9 @@ defmodule RiddlerGraphQL do
 
   The package depends on `riddler` and `absinthe` only.
 
-  This version is a scaffold and defines no types or fields yet.
+  It defines the `RiddlerJSON` scalar (`RiddlerGraphQL.Types.JSON`) and the
+  `JourneyAnswer` union of a screen, a waiting and a done state
+  (`RiddlerGraphQL.Types.Answer`), which a host brings into its schema with
+  `import_types`.
   """
 end
