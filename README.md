@@ -48,6 +48,24 @@ The first release will let a host import types into its own Absinthe schema
 and serve a patron registration screen from the answer Riddler gives for one
 step of a Journey.
 
+## The schema file
+
+`priv/riddler_graphql.graphql` is the package's schema in the GraphQL schema
+definition language: the types and root fields the package adds, printed
+from a schema that imports them and nothing else, so it names no type of a
+host's. The file at a release tag is the client contract: a client generates
+its types from the file at the tag of the version its host depends on.
+
+The file is regenerated from the package's types with:
+
+```bash
+MIX_ENV=test mix absinthe.schema.sdl --schema RiddlerGraphQL.Test.PackageSchema priv/riddler_graphql.graphql
+```
+
+The quality gate fails when the committed file and the types differ. Two
+additions are not a break, and a later release may make either: an optional
+argument on an existing field, and a nullable field on an existing type.
+
 ## Documentation
 
 - Look up
