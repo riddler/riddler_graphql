@@ -46,7 +46,29 @@ defmodule RiddlerGraphQL.MixProject do
       canonical: "https://hexdocs.pm/riddler_graphql",
       source_url: @source_url,
       main: "readme",
-      extras: ["README.md", "CHANGELOG.md"],
+      # The README is the front page and the CHANGELOG sits beside it, both
+      # ungrouped at the top of the sidebar. Every guide is grouped under
+      # "How-to guides". A group is added with its first page, never empty.
+      # The decision records under docs/adr are a record for contributors,
+      # not pages for a reader of the package: they are not extras, and the
+      # README links them on GitHub by absolute URL.
+      extras: [
+        "README.md",
+        "CHANGELOG.md",
+        "docs/guides/add-journeys-to-your-schema.md",
+        "docs/guides/poll-a-waiting-journey.md",
+        "docs/guides/keep-a-secret-out-of-your-logs.md",
+        "docs/guides/handle-an-element-type-you-do-not-know.md"
+      ],
+      groups_for_extras: [
+        "How-to guides": ~r{docs/guides/}
+      ],
+      # The root module matches none of these on purpose: it is the package's
+      # own overview, its configuration and its errors, and belongs above the
+      # types.
+      groups_for_modules: [
+        Types: [~r/^RiddlerGraphQL\.Types\./]
+      ],
       skip_undefined_reference_warnings_on: ["CHANGELOG.md"]
     ]
   end

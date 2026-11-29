@@ -2,9 +2,9 @@
 
 RiddlerGraphQL gives a host Absinthe types and fields for serving
 [Riddler](https://hex.pm/packages/riddler) Journeys over GraphQL. Riddler
-answers what one visitor sees at one step of a Journey; this package will
-expose that answer as GraphQL types a host imports into its own existing
-schema. It defines no schema and no endpoint of its own.
+answers what one visitor sees at one step of a Journey; this package
+exposes that answer as GraphQL types and root fields a host imports into its
+own existing schema. It defines no schema and no endpoint of its own.
 
 ## Why RiddlerGraphQL
 
@@ -15,8 +15,11 @@ patron-registration screen shaped the same wherever it is served, and keeps
 the host to what is its own: the schema, the transport, who may see a Journey
 and what happens when a visitor submits.
 
-This version is a scaffold. It defines no types or fields yet, and the package
-stays at 0.0.0 until its first release.
+The package adds the `journey` query and the `startJourney`, `submitJourney`
+and `goBack` mutations. Each one asks the host's access module before it
+starts or steps a Journey or returns anything of one, and answers a Journey
+that does not exist and one the actor may not see with the same single
+error.
 
 ## Installation
 
@@ -36,17 +39,51 @@ end
 
 ## Basic usage
 
-There is nothing to call yet. Fetching the package and compiling it is the
-whole of what it does at this version:
+Name your `Riddler.Journey.Host` and `Riddler.Journey.Access` modules in
+your configuration, `config :riddler_graphql, host: Library.RegistrationHost,
+access: Library.PatronAccess`, and have your own plug put the signed-in
+actor in the Absinthe context under `:riddler_actor`. Then import the
+package into the schema you already have, beside your own types and fields:
 
-```bash
-mix deps.get
-mix compile
+```elixir
+defmodule LibraryWeb.Schema do
+  use Absinthe.Schema
+
+  import_types LibraryWeb.Schema.CatalogueTypes
+
+  import_types RiddlerGraphQL.Types.JSON
+  import_types RiddlerGraphQL.Types.Answer
+  import_types RiddlerGraphQL.Types.Finding
+  import_types RiddlerGraphQL.Types.Scope
+  import_types RiddlerGraphQL.Types.Journey
+
+  query do
+    field :book, :book do
+      arg :isbn, non_null(:string)
+      resolve &LibraryWeb.Resolvers.Catalogue.book/3
+    end
+
+    import_fields :journey_queries
+
+    field :patron, :patron do
+      resolve &LibraryWeb.Resolvers.Patrons.current/3
+    end
+  end
+
+  mutation do
+    import_fields :journey_mutations
+
+    field :renew_loan, :loan do
+      arg :loan, non_null(:id)
+      resolve &LibraryWeb.Resolvers.Loans.renew/3
+    end
+  end
+end
 ```
 
-The first release will let a host import types into its own Absinthe schema
-and serve a patron registration screen from the answer Riddler gives for one
-step of a Journey.
+A client can now start a patron registration with `startJourney`, read where
+it is with `journey`, and select the host's `book` or `patron` beside it in
+the same request.
 
 ## The schema file
 
@@ -68,10 +105,20 @@ argument on an existing field, and a nullable field on an existing type.
 
 ## Documentation
 
+- Do
+  - [Add Journeys to the schema you already have](https://hexdocs.pm/riddler_graphql/add-journeys-to-your-schema.html): the two modules, the actor key, the imports, and what a client is refused.
+  - [Poll a waiting Journey on its retry hint](https://hexdocs.pm/riddler_graphql/poll-a-waiting-journey.html): read a waiting answer and ask again after `retryAfterMs`.
+  - [Keep a secret answer out of your request logs](https://hexdocs.pm/riddler_graphql/keep-a-secret-out-of-your-logs.html): filter the variables your transport logs and Absinthe's own telemetry.
+  - [Handle an element type your client does not know](https://hexdocs.pm/riddler_graphql/handle-an-element-type-you-do-not-know.html): do not draw it, and do not submit that screen.
 - Look up
+  - [`RiddlerGraphQL`](https://hexdocs.pm/riddler_graphql/RiddlerGraphQL.html): the configuration, the order of the access check, and every error.
+  - [`RiddlerGraphQL.Types.Journey`](https://hexdocs.pm/riddler_graphql/RiddlerGraphQL.Types.Journey.html): the root fields, their arguments and the payload.
+  - [`RiddlerGraphQL.Types.Answer`](https://hexdocs.pm/riddler_graphql/RiddlerGraphQL.Types.Answer.html): the screen, waiting and done types.
   - [The changelog](https://hexdocs.pm/riddler_graphql/changelog.html): what changed in each version.
   - [Riddler](https://hexdocs.pm/riddler): the package whose answers this one serves.
   - [Absinthe](https://hexdocs.pm/absinthe): the GraphQL engine a host's schema runs on.
+- Understand
+  - [The decision record](https://github.com/riddler/riddler_graphql/blob/main/docs/adr/0001-what-the-package-is.md): why the package is types a host imports, behind the host's access check, and calls nothing but the host.
 
 ## Compatibility
 
