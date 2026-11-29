@@ -41,6 +41,27 @@ defmodule RiddlerGraphQL do
   context under that key, and the package reads it from nowhere else and
   passes it to `Riddler.Journey.Access.check/4` without reading it.
 
+  The host may also name a draft function, read at compile time beside the
+  other three:
+
+      config :riddler_graphql,
+        draft: {Library.RegistrationHost, :present_draft}
+
+  The `journey` query's optional `draft` argument carries a visitor's unsent
+  responses on the screen drawn, as an object keyed by element key. The
+  resolver calls `present/1`, asks `Riddler.Journey.Access.check/4` with
+  `:present`, and then calls the function with the Journey and the draft;
+  the function answers `{:ok, answer}`, the screen presented again against
+  the draft, or `{:error, :no_such_journey}`. Nothing is stepped and nothing
+  is stored. A response under the key of a secret question on the screen is
+  dropped from the draft before the function sees it. A Journey that is
+  waiting or done is answered as the read without a draft, and the function
+  is not called. With no `:draft` configured, a draft is answered the error
+  `draft not supported`, code `DRAFT_NOT_SUPPORTED`, after the check passes;
+  a draft that is not an object is answered `draft is not an object`. A
+  `:draft` that is not a `{module, function_name}` pair stops the build, as
+  a missing module does.
+
   Every root field asks `Riddler.Journey.Access.check/4` before it calls a
   host callback that starts or steps a Journey, and before it returns
   anything of an answer. `present/1` is the one callback called before the

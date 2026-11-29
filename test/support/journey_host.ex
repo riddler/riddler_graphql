@@ -17,7 +17,19 @@ defmodule RiddlerGraphQL.Test.Host do
   - `"J-3001"`, a branch-library onboarding, scope `branch` `B-12`, which
     `present/1` answers and every other callback answers
     `{:error, :no_such_journey}`, as a Journey the host removed between the
-    two calls.
+    two calls;
+  - `"J-4001"`, a patron registration, scope `patron` `P-1001`, at the
+    `library_card` screen, which carries the secret question `library_pin`
+    and, inside an element of a type this package does not know, the secret
+    question `pin_confirm`;
+  - `"J-5001"`, a patron registration, scope `patron` `P-1001`, waiting for
+    the card to be printed.
+
+  `present_draft/2` is the test host's draft function, named in
+  `config/config.exs`. It answers the `opening_hours` screen with a
+  `weekend_hours` question beside `opens_at` when the draft's
+  `open_weekends` is `true`, answers `"J-3001"` the refusal, and answers
+  every other Journey what `present/1` answers.
 
   `start/2` starts `"J-1002"` for the Path `patron_registration` under a
   `patron` scope, and refuses any other Path or kind.
@@ -46,9 +58,27 @@ defmodule RiddlerGraphQL.Test.Host do
       "J-1001" -> {:ok, scope("patron", "P-1001"), patron_details()}
       "J-2001" -> {:ok, scope("branch", "B-12"), opening_hours()}
       "J-3001" -> {:ok, scope("branch", "B-12"), opening_hours()}
+      "J-4001" -> {:ok, scope("patron", "P-1001"), library_card()}
+      "J-5001" -> {:ok, scope("patron", "P-1001"), card_printing()}
       _other -> {:error, :no_such_journey}
     end
   end
+
+  @doc "The test host's draft function: the screen presented again against `draft`."
+  @spec present_draft(String.t(), map()) :: {:ok, map()} | {:error, :no_such_journey}
+  def present_draft(journey, draft) do
+    called(:present_draft, [journey, draft])
+
+    case {journey, draft} do
+      {"J-3001", _draft} -> {:error, :no_such_journey}
+      {"J-2001", %{"open_weekends" => true}} -> {:ok, opening_hours_with_weekends()}
+      {"J-2001", _draft} -> {:ok, opening_hours()}
+      {"J-4001", _draft} -> {:ok, library_card()}
+      _other -> {:error, :no_such_journey}
+    end
+  end
+
+  A
 
   @impl true
   def submit(journey, submit) do
@@ -103,6 +133,48 @@ defmodule RiddlerGraphQL.Test.Host do
         "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
       },
       "moves" => %{"outcomes" => ["details_submitted"], "back" => false}
+    }
+  end
+
+  defp library_card do
+    %{
+      "state" => "screen",
+      "screen" => %{
+        "key" => "library_card",
+        "title" => "Your library card",
+        "elements" => [
+          %{"type" => "text_question", "key" => "card_name"},
+          %{"type" => "secret_question", "key" => "library_pin", "held" => false},
+          %{
+            "type" => "pin_panel",
+            "key" => "pin_panel",
+            "elements" => [
+              %{"type" => "secret_question", "key" => "pin_confirm", "held" => false}
+            ]
+          }
+        ],
+        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      },
+      "moves" => %{"outcomes" => ["card_chosen"], "back" => true}
+    }
+  end
+
+  defp card_printing,
+    do: %{"state" => "waiting", "reason" => "card_printing", "retry_after_ms" => 5000}
+
+  defp opening_hours_with_weekends do
+    %{
+      "state" => "screen",
+      "screen" => %{
+        "key" => "opening_hours",
+        "title" => "Opening hours",
+        "elements" => [
+          %{"type" => "text_question", "key" => "opens_at"},
+          %{"type" => "text_question", "key" => "weekend_hours"}
+        ],
+        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      },
+      "moves" => %{"outcomes" => ["hours_set"], "back" => true}
     }
   end
 

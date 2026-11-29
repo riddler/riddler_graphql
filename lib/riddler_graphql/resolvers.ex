@@ -3,10 +3,11 @@ defmodule RiddlerGraphQL.Resolvers do
 
   # The resolvers behind the root fields of `RiddlerGraphQL.Types.Journey`.
   #
-  # Each one calls the host's two modules, named in the package's
-  # configuration and read here at compile time, and riddler's pure
-  # functions, and nothing else. `Riddler.Journey.Access.check/4` is asked
-  # before every host callback that starts or steps a Journey and before
+  # Each one calls the host's two modules and its optional draft function,
+  # named in the package's configuration and read here at compile time, and
+  # riddler's pure functions, and nothing else.
+  # `Riddler.Journey.Access.check/4` is asked before every host callback that
+  # starts or steps a Journey or answers a draft, and before
   # anything of an answer is returned; `present/1` is the one host call made
   # before it, since it is where a Journey's scope comes from, and its answer
   # is returned only after the check passes. A refused check and a callback
@@ -22,22 +23,74 @@ defmodule RiddlerGraphQL.Resolvers do
   @host Config.module!(:host, Application.compile_env(:riddler_graphql, :host))
   @access Config.module!(:access, Application.compile_env(:riddler_graphql, :access))
   @actor_key Application.compile_env(:riddler_graphql, :actor_key, :riddler_actor)
+  @draft Config.function!(:draft, Application.compile_env(:riddler_graphql, :draft))
 
   @refusal %{message: "no such journey", extensions: %{code: "NO_SUCH_JOURNEY"}}
   @invalid_scope %{message: "invalid journey scope", extensions: %{code: "INVALID_JOURNEY_SCOPE"}}
+  @draft_not_supported %{
+    message: "draft not supported",
+    extensions: %{code: "DRAFT_NOT_SUPPORTED"}
+  }
+  @draft_not_object %{message: "draft is not an object"}
 
   @typep result :: {:ok, map()} | {:error, map()}
+  @typep draft_function :: {module(), atom()} | nil
 
   @doc false
-  @spec journey(term(), %{id: String.t()}, Absinthe.Resolution.t()) :: result()
-  def journey(_parent, %{id: journey}, resolution) do
+  @spec journey(term(), %{required(:id) => String.t(), optional(:draft) => term()}, map()) ::
+          result()
+  def journey(parent, args, resolution), do: journey(parent, args, resolution, @draft)
+
+  # The `journey` field with the draft function given rather than read from
+  # the configuration, so that a build with none configured is the same code.
+  # Without a draft, or with a null one, it answers what `present/1` answered
+  # once the check passes. With one, the check passes first, then a draft is
+  # refused where no draft function is configured or where it is not an
+  # object, and only then is the host's draft function called, on a screen.
+  @doc false
+  @spec journey(term(), map(), map(), draft_function()) :: result()
+  def journey(_parent, %{id: journey} = args, resolution, draft_function) do
     with {:ok, scope, answer} <- host(:present, [journey]),
          :ok <- check(resolution, scope, :present) do
-      {:ok, answer}
+      case Map.get(args, :draft) do
+        nil -> {:ok, answer}
+        draft -> present_draft(journey, answer, draft, draft_function)
+      end
     else
       {:error, :no_such_journey} -> {:error, @refusal}
     end
   end
+
+  # A draft is a read: nothing is stepped and nothing is stored. A Journey
+  # that is waiting or done has no screen to present again, so it is
+  # answered as the read without a draft and the host's function is not
+  # called. On a screen, every response under the key of a secret question
+  # the screen carries is dropped before the host's function sees the draft.
+  defp present_draft(_journey, _answer, _draft, nil), do: {:error, @draft_not_supported}
+
+  defp present_draft(_journey, _answer, draft, _function) when not is_map(draft),
+    do: {:error, @draft_not_object}
+
+  defp present_draft(journey, %{"state" => "screen", "screen" => screen}, draft, {module, name}) do
+    draft = Map.drop(draft, secret_keys(Map.get(screen, "elements")))
+
+    case apply(module, name, [journey, draft]) do
+      {:ok, answer} -> {:ok, answer}
+      {:error, :no_such_journey} -> {:error, @refusal}
+    end
+  end
+
+  defp present_draft(_journey, answer, _draft, _function), do: {:ok, answer}
+
+  # The keys of the secret questions among the elements, and among any
+  # elements an element carries, so a type a later riddler nests is walked
+  # too.
+  defp secret_keys(elements) when is_list(elements), do: Enum.flat_map(elements, &secret_key/1)
+  defp secret_keys(_none), do: []
+
+  defp secret_key(%{"type" => "secret_question", "key" => key}), do: [key]
+  defp secret_key(%{"elements" => elements}), do: secret_keys(elements)
+  defp secret_key(_element), do: []
 
   @doc false
   @spec start_journey(term(), %{path: String.t(), scope: map()}, Absinthe.Resolution.t()) ::

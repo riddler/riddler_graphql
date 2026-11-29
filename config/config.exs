@@ -6,7 +6,9 @@ import Config
 #
 # The package's dev and test builds name the test host and access modules in
 # test/support. Only the module names are read at compile time, so a dev
-# build that never loads them still compiles.
+# build that never loads them still compiles. The draft function is the
+# test host's too.
 config :riddler_graphql,
   host: RiddlerGraphQL.Test.Host,
-  access: RiddlerGraphQL.Test.Access
+  access: RiddlerGraphQL.Test.Access,
+  draft: {RiddlerGraphQL.Test.Host, :present_draft}

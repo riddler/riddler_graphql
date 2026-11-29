@@ -44,4 +44,28 @@ defmodule RiddlerGraphQL.ConfigTest do
       Code.compile_string(source)
     end
   end
+
+  # Mutation: drop the guard from function!/2's second clause, so any pair
+  # passes; the row goes red on `{nil, :f}` passing.
+  test "a draft function that is not a {module, function_name} pair stops the read" do
+    for wrong <- [
+          RiddlerGraphQL.Test.Host,
+          {RiddlerGraphQL.Test.Host},
+          {nil, :f},
+          {"M", :f},
+          {M, "f"}
+        ] do
+      assert_raise ArgumentError, ~r/:draft is not a \{module, function_name\} pair/, fn ->
+        Config.function!(:draft, wrong)
+      end
+    end
+  end
+
+  # Mutation: answer `nil` from function!/2's second clause; the row goes red.
+  test "a draft function left out is nil, and a named one is answered as it is" do
+    assert Config.function!(:draft, nil) == nil
+
+    assert Config.function!(:draft, {RiddlerGraphQL.Test.Host, :present_draft}) ==
+             {RiddlerGraphQL.Test.Host, :present_draft}
+  end
 end

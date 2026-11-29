@@ -17,4 +17,23 @@ defmodule RiddlerGraphQL.Config do
           "riddler_graphql has no #{inspect(key)} module configured; " <>
             "name it with `config :riddler_graphql, #{key}: MyApp.SomeModule`"
   end
+
+  # An optional function the host names as `{module, function_name}`. Left
+  # out, it is `nil`; any other value is the host's wiring defect and stops
+  # the build with a message naming the key.
+  @doc false
+  @spec function!(atom(), term()) :: {module(), atom()} | nil
+  def function!(_key, nil), do: nil
+
+  def function!(_key, {module, function} = named)
+      when is_atom(module) and module not in [nil, true, false] and is_atom(function) and
+             function not in [nil, true, false],
+      do: named
+
+  def function!(key, _other) do
+    raise ArgumentError,
+          "riddler_graphql's #{inspect(key)} is not a {module, function_name} pair; " <>
+            "name it with `config :riddler_graphql, #{key}: {MyApp.SomeModule, :some_function}` " <>
+            "or leave it out"
+  end
 end

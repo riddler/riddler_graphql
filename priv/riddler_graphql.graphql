@@ -4,8 +4,13 @@ schema {
 }
 
 type RootQueryType {
-  "Where the Journey named `id` is."
-  journey(id: ID!): JourneyAnswer
+  "Where the Journey named `id` is; with `draft`, its screen presented again against the draft."
+  journey(
+    id: ID!
+
+    "The visitor's unsent responses on the screen drawn, as an object keyed by element key. It steps nothing and stores nothing; a secret question's response is dropped from it before the host sees it."
+    draft: RiddlerJSON
+  ): JourneyAnswer
 }
 
 type RootMutationType {

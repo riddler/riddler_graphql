@@ -24,7 +24,7 @@ defmodule RiddlerGraphQL.Types.Journey do
 
   | Root field | Arguments | Answers |
   |---|---|---|
-  | `journey` | `id: ID!` | `JourneyAnswer` |
+  | `journey` | `id: ID!`, `draft: RiddlerJSON` | `JourneyAnswer` |
   | `startJourney` | `path: ID!`, `scope: JourneyScopeInput!` | `JourneyPayload` |
   | `submitJourney` | `journey: ID!`, `screen: String!`, `outcome: String!`, `responses: RiddlerJSON!` | `JourneyPayload` |
   | `goBack` | `journey: ID!`, `screen: String!` | `JourneyPayload` |
@@ -40,8 +40,17 @@ defmodule RiddlerGraphQL.Types.Journey do
 
   object :journey_queries do
     field :journey, :journey_answer do
-      description("Where the Journey named `id` is.")
+      description(
+        "Where the Journey named `id` is; with `draft`, its screen presented again against the draft."
+      )
+
       arg(:id, non_null(:id))
+
+      arg(:draft, :riddler_json,
+        description:
+          "The visitor's unsent responses on the screen drawn, as an object keyed by element key. It steps nothing and stores nothing; a secret question's response is dropped from it before the host sees it."
+      )
+
       resolve(&Resolvers.journey/3)
     end
   end
