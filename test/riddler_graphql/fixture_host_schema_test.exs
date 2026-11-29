@@ -47,6 +47,8 @@ defmodule RiddlerGraphQL.FixtureHostSchemaTest do
 
   # Mutation: `object :journey_moves, name: "Moves"` in
   # lib/riddler_graphql/types/answer.ex; the row goes red naming `Moves`.
+  # Mutation: `object :journey_payload, name: "Payload"` in
+  # lib/riddler_graphql/types/journey.ex; the row goes red naming `Payload`.
   test "every type the package adds is named Journey..., and its one scalar is RiddlerJSON" do
     {:ok, %{data: %{"__schema" => %{"types" => types}}}} =
       Absinthe.run("{ __schema { types { name } } }", FixtureHostSchema)
@@ -58,6 +60,9 @@ defmodule RiddlerGraphQL.FixtureHostSchemaTest do
 
     assert "RiddlerJSON" in added
     assert "JourneyAnswer" in added
+    assert "JourneyPayload" in added
+    assert "JourneyFinding" in added
+    assert "JourneyScopeInput" in added
     assert Enum.reject(added, &(&1 == "RiddlerJSON" or String.starts_with?(&1, "Journey"))) == []
   end
 end

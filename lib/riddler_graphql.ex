@@ -14,5 +14,13 @@ defmodule RiddlerGraphQL do
   `JourneyAnswer` union of a screen, a waiting and a done state
   (`RiddlerGraphQL.Types.Answer`), which a host brings into its schema with
   `import_types`.
+
+  The root fields are two objects in `RiddlerGraphQL.Types.Journey`:
+  `:journey_queries`, the `journey` query, and `:journey_mutations`, the
+  `startJourney`, `submitJourney` and `goBack` mutations, each answering a
+  `JourneyPayload`. A host imports that module's types beside the finding and
+  scope types (`RiddlerGraphQL.Types.Finding`, `RiddlerGraphQL.Types.Scope`),
+  then each object into its own root query or root mutation type with
+  `import_fields`, next to the fields it already has.
   """
 end
