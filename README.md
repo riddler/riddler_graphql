@@ -28,7 +28,7 @@ Add `riddler_graphql` to the dependencies in your `mix.exs`:
 ```elixir
 def deps do
   [
-    {:riddler_graphql, "~> 0.0.0"}
+    {:riddler_graphql, "~> 0.1.0"}
   ]
 end
 ```
