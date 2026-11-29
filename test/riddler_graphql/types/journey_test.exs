@@ -25,23 +25,34 @@ defmodule RiddlerGraphQL.Types.JourneyTest do
 
   # Mutation: drop `import_fields(:journey_queries)` from
   # test/support/fixture_host_schema.ex; the document no longer validates and
-  # the row goes red on its error. (`journey` answers null with no error: no
-  # resolver is wired to a host yet.)
+  # the row goes red on its error.
+  # Mutation: drop `resolve(&Resolvers.journey/3)` from
+  # lib/riddler_graphql/types/journey.ex; the row goes red on `journey`
+  # answering null.
   test "one query selects a host field and a package field and answers both" do
     document = """
     {
       catalogueScreen { name }
-      journey(id: "J-77") { ... on JourneyScreen { screen { key } } }
+      journey(id: "J-1001") { ... on JourneyScreen { screen { key } } }
     }
     """
 
-    assert Absinthe.run(document, FixtureHostSchema) ==
-             {:ok, %{data: %{"catalogueScreen" => %{"name" => "new_arrivals"}, "journey" => nil}}}
+    assert Absinthe.run(document, FixtureHostSchema, context: %{riddler_actor: "P-1001"}) ==
+             {:ok,
+              %{
+                data: %{
+                  "catalogueScreen" => %{"name" => "new_arrivals"},
+                  "journey" => %{"screen" => %{"key" => "patron_details"}}
+                }
+              }}
   end
 
   # Mutation: drop `import_fields(:journey_mutations)` from
   # test/support/fixture_host_schema.ex; the document no longer validates and
   # the row goes red on its error.
+  # Mutation: drop `resolve(&Resolvers.go_back/3)` from
+  # lib/riddler_graphql/types/journey.ex; the row goes red on `goBack`
+  # answering null.
   test "one mutation selects a host field and package fields and answers all of them" do
     document = """
     mutation {
@@ -49,25 +60,29 @@ defmodule RiddlerGraphQL.Types.JourneyTest do
       startJourney(path: "patron_registration", scope: {kind: "patron", id: "P-1001"}) {
         journey
       }
-      submitJourney(journey: "J-77", screen: "patron_details",
+      submitJourney(journey: "J-1001", screen: "patron_details",
                     outcome: "details_submitted",
                     responses: {reminder_email: "ada@example.com"}) {
         journey
         answer { ... on JourneyWaiting { reason } }
         findings { code }
       }
-      goBack(journey: "J-77", screen: "patron_details") { journey }
+      goBack(journey: "J-1001", screen: "patron_details") { journey }
     }
     """
 
-    assert Absinthe.run(document, FixtureHostSchema) ==
+    assert Absinthe.run(document, FixtureHostSchema, context: %{riddler_actor: "P-1001"}) ==
              {:ok,
               %{
                 data: %{
                   "addPatronNote" => %{"note" => "Prefers large print"},
-                  "startJourney" => nil,
-                  "submitJourney" => nil,
-                  "goBack" => nil
+                  "startJourney" => %{"journey" => "J-1002"},
+                  "submitJourney" => %{
+                    "journey" => "J-1001",
+                    "answer" => %{"reason" => "card_printing"},
+                    "findings" => []
+                  },
+                  "goBack" => %{"journey" => "J-1001"}
                 }
               }}
   end
