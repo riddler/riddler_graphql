@@ -78,8 +78,6 @@ defmodule RiddlerGraphQL.Test.Host do
     end
   end
 
-  A
-
   @impl true
   def submit(journey, submit) do
     called(:submit, [journey, submit])
