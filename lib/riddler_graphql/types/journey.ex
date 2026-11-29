@@ -36,10 +36,13 @@ defmodule RiddlerGraphQL.Types.Journey do
 
   use Absinthe.Schema.Notation
 
+  alias RiddlerGraphQL.Resolvers
+
   object :journey_queries do
     field :journey, :journey_answer do
       description("Where the Journey named `id` is.")
       arg(:id, non_null(:id))
+      resolve(&Resolvers.journey/3)
     end
   end
 
@@ -48,6 +51,7 @@ defmodule RiddlerGraphQL.Types.Journey do
       description("Starts a Journey of the Path named `path`, under the scope the client names.")
       arg(:path, non_null(:id))
       arg(:scope, non_null(:journey_scope_input))
+      resolve(&Resolvers.start_journey/3)
     end
 
     field :submit_journey, :journey_payload do
@@ -56,12 +60,14 @@ defmodule RiddlerGraphQL.Types.Journey do
       arg(:screen, non_null(:string))
       arg(:outcome, non_null(:string))
       arg(:responses, non_null(:riddler_json))
+      resolve(&Resolvers.submit_journey/3)
     end
 
     field :go_back, :journey_payload do
       description("Asks to go back from the screen `screen` of a Journey.")
       arg(:journey, non_null(:id))
       arg(:screen, non_null(:string))
+      resolve(&Resolvers.go_back/3)
     end
   end
 

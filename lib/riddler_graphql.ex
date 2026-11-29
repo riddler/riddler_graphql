@@ -22,5 +22,37 @@ defmodule RiddlerGraphQL do
   scope types (`RiddlerGraphQL.Types.Finding`, `RiddlerGraphQL.Types.Scope`),
   then each object into its own root query or root mutation type with
   `import_fields`, next to the fields it already has.
+
+  ## Configuration
+
+  The host names its `Riddler.Journey.Host` module and its
+  `Riddler.Journey.Access` module in its own configuration, and may name the
+  key its actor is read under:
+
+      config :riddler_graphql,
+        host: Library.RegistrationHost,
+        access: Library.PatronAccess,
+        actor_key: :riddler_actor
+
+  The three are read when the package compiles, in the host's build. A
+  build with no `:host` or no `:access` configured does not compile, and the
+  error names the missing key. `:actor_key` is `:riddler_actor` when the host
+  names none: the host's own plug puts its signed-in actor in the Absinthe
+  context under that key, and the package reads it from nowhere else and
+  passes it to `Riddler.Journey.Access.check/4` without reading it.
+
+  Every root field asks `Riddler.Journey.Access.check/4` before it calls a
+  host callback that starts or steps a Journey, and before it returns
+  anything of an answer. `present/1` is the one callback called before the
+  check, for the Journey's scope; `startJourney` checks the scope the client
+  names. A refused check, and a callback answering
+  `{:error, :no_such_journey}`, answer the same GraphQL error, message
+  `no such journey` with the code `NO_SUCH_JOURNEY` in its extensions, for a
+  Journey that does not exist and for one the actor may not see. A scope
+  `Riddler.Journey.Scope.new/2` refuses answers `invalid journey scope`, code
+  `INVALID_JOURNEY_SCOPE`, before anything of the host's is called. A submit
+  and a back request are decoded by `Riddler.Journey.decode_submit/1` after
+  the check and before the host sees them; its findings come back in the
+  payload's `findings`.
   """
 end
