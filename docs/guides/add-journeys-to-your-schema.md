@@ -182,7 +182,7 @@ config :riddler_graphql,
 
 It is called with the Journey and the draft, after the access check, and
 answers `{:ok, answer}` or `{:error, :no_such_journey}`. It steps nothing and
-stores nothing. A response under the key of a secret question on the screen
-is dropped from the draft before your function sees it. With no `draft`
+stores nothing. The response under the key of each secret question on the
+presented screen is dropped from the draft before your function sees it. With no `draft`
 configured, a request that sends one is answered `draft not supported`, with
 the code `DRAFT_NOT_SUPPORTED`.
