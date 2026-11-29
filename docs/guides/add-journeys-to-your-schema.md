@@ -135,7 +135,7 @@ query {
 The fields, their arguments and every type are in
 `RiddlerGraphQL.Types.Journey` and `RiddlerGraphQL.Types.Answer`; the
 package's whole schema, printed in the GraphQL schema definition language, is
-`priv/riddler_graphql.graphql` in the package.
+`priv/riddler_graphql.graphql` in the repository at the release tag.
 
 ## What a client is refused
 
