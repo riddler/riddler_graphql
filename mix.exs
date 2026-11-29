@@ -10,6 +10,7 @@ defmodule RiddlerGraphQL.MixProject do
       version: @version,
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
+      elixirc_paths: elixirc_paths(Mix.env()),
       deps: deps(),
       name: "RiddlerGraphQL",
       description:
@@ -32,6 +33,11 @@ defmodule RiddlerGraphQL.MixProject do
       extra_applications: [:logger]
     ]
   end
+
+  # The test environment also compiles the schema the committed schema file
+  # is printed from; nothing under test/ ships in the package.
+  defp elixirc_paths(:test), do: ["lib", "test/support/package_schema.ex"]
+  defp elixirc_paths(_env), do: ["lib"]
 
   defp docs do
     [
