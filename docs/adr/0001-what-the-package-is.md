@@ -402,3 +402,37 @@ place of the one it had.
 - What a client draws for the refusal, for a finding and for progress.
 - The anonymous visitor, a subscription, an argument naming the element
   types a client supports, and host-registered element types.
+
+---
+
+Noted 2026-11-29. What the code on `main` at `5bc613b`, the commit tagged
+`v0.1.0`, does where Decisions 4 and 7 above leave a gap. Nothing above is
+changed, and this note decides nothing beyond what the operator ruled: each
+paragraph says what the code does and what the operator ruled of it.
+
+**Decision 4, the scalar's input limit.** Decision 4 says `RiddlerJSON`
+carries any JSON value unchanged in either direction. As output it does. As
+input, Absinthe 1.12 refuses a list at the top of an argument typed as an
+open-ended scalar, as an invalid value, before the scalar's parse is asked,
+so `RiddlerJSON` takes every JSON value as input except a list at the top of
+the argument; a list inside an object crosses unchanged. The moduledoc of
+`RiddlerGraphQL.Types.JSON` at `5bc613b` states it, and the test "a list at
+the top of the argument is refused, as a literal or a variable" in
+`test/riddler_graphql/types/json_test.exs` at `5bc613b` pins it. The limit
+was accepted, ruled by the operator, 2026-11-29.
+
+**Decision 7, the secret keys a draft drops.** The draft path drops from the
+draft the keys of the secret questions among the elements of the screen
+`present/1` answered, nested elements included
+(`RiddlerGraphQL.Resolvers.journey/4` at `5bc613b`). riddler presents a
+variant as the first of its candidates whose condition holds against the
+root, and the root carries the stored `"responses"` (the moduledocs of
+`Riddler.Screens` and `Riddler.Journey` at `v0.9.0`). So a secret question
+inside a candidate that does not win under the stored responses, but would
+win under the draft, is not on that screen, and a response under its key
+reaches the host's draft function. This meets Decision 7's words, which drop
+the key of a secret question the presented screen carries, and falls short
+of its purpose, that a secret reaches the host only by a submit. The
+operator carried the gap to a later round, ruled by the operator,
+2026-11-29. Until it is closed, a host whose draft function must never see a
+secret drops those keys from the draft itself.
