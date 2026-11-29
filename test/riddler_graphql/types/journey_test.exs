@@ -108,9 +108,11 @@ defmodule RiddlerGraphQL.Types.JourneyTest do
 
   # Mutation: `arg(:id, :id)` on `journey` in
   # lib/riddler_graphql/types/journey.ex; the row goes red reading `ID`.
-  test "the journey query takes an ID! and answers a nullable JourneyAnswer" do
+  # Mutation: `arg(:draft, non_null(:riddler_json))` on `journey`; the row
+  # goes red reading `RiddlerJSON!` for `draft`.
+  test "the journey query takes an ID! and a nullable draft, and answers a nullable JourneyAnswer" do
     assert root_fields("RootQueryType")["journey"] ==
-             {"JourneyAnswer", %{"id" => "ID!"}}
+             {"JourneyAnswer", %{"id" => "ID!", "draft" => "RiddlerJSON"}}
   end
 
   # Mutation: `arg(:responses, :riddler_json)` in
