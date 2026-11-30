@@ -2,7 +2,7 @@
 
 | # | Decision | Status |
 |---|---|---|
-| [0001](0001-what-the-package-is.md) | RiddlerGraphQL is types and fields a host imports into its own schema, behind the host's access check, and calls nothing but the host | proposed |
+| [0001](0001-what-the-package-is.md) | RiddlerGraphQL is types and fields a host imports into its own schema, behind the host's access check, and calls nothing but the host | accepted |
 
 New ADRs: next number, the sections riddler's records carry (Context,
 Decision, Consequences, and the typespecs and worked-example section). Pick

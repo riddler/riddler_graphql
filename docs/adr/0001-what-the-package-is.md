@@ -1,6 +1,6 @@
 # ADR-0001: RiddlerGraphQL is types and fields a host imports into its own schema, behind the host's access check, and calls nothing but the host
 
-Status: proposed
+Status: accepted (2026-11-30, riddler_graphql 0.1.0)
 
 That the package is types and fields a host pulls into its own existing
 schema, never a schema or an endpoint of its own, was ruled by the
@@ -436,3 +436,53 @@ of its purpose, that a secret reaches the host only by a submit. The
 operator carried the gap to a later round, ruled by the operator,
 2026-11-29. Until it is closed, a host whose draft function must never see a
 secret drops those keys from the draft itself.
+
+---
+
+Noted 2026-11-30. What the code on `main` at `5bc613b`, the commit tagged
+`v0.1.0` and published on Hex as riddler_graphql 0.1.0, does where the words
+above describe it differently. Nothing above is changed, and this note
+decides nothing: each paragraph says what the code does.
+
+**Consequences, the import lines.** The first Consequence says a host adds
+two `import_types` lines. A host adds five, one for each type module the
+package ships, `RiddlerGraphQL.Types.JSON`, `RiddlerGraphQL.Types.Answer`,
+`RiddlerGraphQL.Types.Finding`, `RiddlerGraphQL.Types.Scope` and
+`RiddlerGraphQL.Types.Journey`, before the two `import_fields` lines (the
+moduledoc of `RiddlerGraphQL.Types.Journey` and the README at `5bc613b`).
+
+**Decision 4, `JourneyScope`.** `RiddlerGraphQL.Types.Scope` at `5bc613b`
+defines `JourneyScope`, but no root field and no field of a package type
+answers it. Absinthe keeps it in a host's schema, where an introspection of
+`__type(name: "JourneyScope")` finds it, but lists it in no
+`__schema { types }` answer, and the committed schema file,
+`priv/riddler_graphql.graphql` at `5bc613b`, which carries only the types
+its roots reach, does not carry it. In 0.1.0 no answer a client receives
+carries a `JourneyScope`; `JourneyScopeInput` is the scope a client names.
+
+**Decision 6, `responses`.** Decision 6 writes `submitJourney`'s argument
+as `responses: RiddlerJSON`. The argument is non-null, `RiddlerJSON!`
+(`RiddlerGraphQL.Types.Journey` and `priv/riddler_graphql.graphql` at
+`5bc613b`), so a submit without responses is refused before anything
+resolves; that it is non-null was ruled by the operator, 2026-11-28.
+
+**Decision 8, where a secret question's response crosses.** Decision 8
+says a secret question's response crosses only as a mutation argument. A
+client may also send one in the `journey` query's `draft` argument. The
+draft path drops it before the host's draft function is called, and it
+reaches that function only as the note of 2026-11-29 on Decision 7 above
+says (`RiddlerGraphQL.Resolvers.journey/4` at `5bc613b`).
+
+**Decision 8, where the host's modules are read.** Decision 8 says a
+schema that imports the package's fields with no access module configured,
+or no host module, does not compile. `RiddlerGraphQL.Resolvers` reads
+`:host`, `:access`, `:actor_key` and `:draft` from the `:riddler_graphql`
+application environment with `Application.compile_env`, so when the
+package itself compiles, in the host's build. With `:host` or `:access`
+unset, `RiddlerGraphQL.Config.module!/2` raises an `ArgumentError` naming
+the missing key, and the host's build stops at the package, before any
+schema of the host's that imports it compiles; a `:draft` that is not a
+`{module, function_name}` pair stops it the same way
+(`RiddlerGraphQL.Config.function!/2`; both in `lib/riddler_graphql/config.ex`
+at `5bc613b`). The last Consequence, a forgotten access module is a
+compile error in the host's build, holds in that form.
