@@ -50,6 +50,14 @@ something they did not see, which is why the screen is not submitted. What
 the client shows in place of the missing part, such as a line saying that
 part of the screen cannot be shown here, is the client's to decide.
 
+## Going back is still available
+
+Only a submit is blocked on that screen. A client may still offer `goBack`
+wherever `moves.back` is `true`, also on a screen that holds an element
+type it does not know. Going back answers nothing the visitor has not
+seen, and without it the visitor would be stranded on a screen they can
+neither submit nor leave.
+
 ## Draw a type of your own
 
 A host that presents a type of its own, and wants a client to draw it, ships
