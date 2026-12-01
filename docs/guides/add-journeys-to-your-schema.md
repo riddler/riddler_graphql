@@ -182,7 +182,12 @@ config :riddler_graphql,
 
 It is called with the Journey and the draft, after the access check, and
 answers `{:ok, answer}` or `{:error, :no_such_journey}`. It steps nothing and
-stores nothing. The response under the key of each secret question on the
-presented screen is dropped from the draft before your function sees it. With no `draft`
-configured, a request that sends one is answered `draft not supported`, with
-the code `DRAFT_NOT_SUPPORTED`.
+stores nothing. Your function sees only the responses under the keys of
+elements the visitor has been shown that are not secret questions: first the
+keys the presented screen shows, then, while your answer is a screen that
+shows a further key the draft carries, your function is called again with
+that response added. One request may therefore call it more than once. A
+response under the key of a secret question never reaches it, whichever of a
+variant's candidates carries the question. With no `draft` configured, a
+request that sends one is answered `draft not supported`, with the code
+`DRAFT_NOT_SUPPORTED`.

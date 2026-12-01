@@ -52,7 +52,10 @@ defmodule RiddlerGraphQL.DraftTest do
     end
   end
 
-  defp elements(keys), do: Enum.map(keys, &%{"type" => "text_question", "key" => &1})
+  # Every draft the draft function received, in the order received.
+  defp drafts(journey) do
+    for {:host_called, :present_draft, [^journey, draft]} <- calls(), do: draft
+  end
 
   @refusal %{message: "no such journey", extensions: %{code: "NO_SUCH_JOURNEY"}}
 
@@ -68,7 +71,11 @@ defmodule RiddlerGraphQL.DraftTest do
                 data: %{
                   "journey" => %{
                     "screen" => %{"key" => "opening_hours"},
-                    "elements" => elements(["opens_at", "weekend_hours"])
+                    "elements" => [
+                      %{"type" => "text_question", "key" => "opens_at"},
+                      %{"type" => "boolean_question", "key" => "open_weekends"},
+                      %{"type" => "text_question", "key" => "weekend_hours"}
+                    ]
                   }
                 }
               }}
@@ -91,8 +98,9 @@ defmodule RiddlerGraphQL.DraftTest do
     assert forbidden == run(%{"id" => "J-9999", "draft" => %{"open_weekends" => true}}, "P-2002")
   end
 
-  # Mutation: pass `draft` to the draft function without `Map.drop/2` in
-  # present_draft/4; the row goes red on what the function received.
+  # Mutation: start fixpoint/5 with no secret keys (`[]` for
+  # `secret_keys(elements)` in present_draft/4); the row goes red on what
+  # the function received.
   test "a secret question's response is dropped from the draft before the function sees it" do
     draft = %{"card_name" => "Ada Lovelace", "library_pin" => "4711", "pin_confirm" => "4711"}
 
@@ -115,6 +123,74 @@ defmodule RiddlerGraphQL.DraftTest do
     assert received == %{}
   end
 
+  # Mutation: keep a secret question's key in kept/3 (drop its
+  # `MapSet.difference/2`); the row goes red on `card_pin` reaching the
+  # function.
+  test "a secret question in a candidate the stored screen does not show is dropped too" do
+    draft = %{
+      "card_kind" => "digital",
+      "card_pin" => "4711",
+      "mailing_address" => "1 Reading Room Lane"
+    }
+
+    assert {:ok, %{data: %{"journey" => %{"screen" => %{"key" => "card_delivery"}} = screen}}} =
+             run(%{"id" => "J-6001", "draft" => draft}, "P-1001")
+
+    assert %{"type" => "secret_question", "key" => "card_pin", "held" => false} in screen[
+             "elements"
+           ]
+
+    assert drafts("J-6001") == [
+             %{"card_kind" => "digital", "mailing_address" => "1 Reading Room Lane"}
+           ]
+  end
+
+  # Mutation: send the whole draft in fixpoint/5 (`Map.take/2` left out);
+  # the row goes red on `staff_note` reaching the function.
+  test "a key no screen has shown never reaches the function; each new shown key is sent" do
+    draft = %{"open_weekends" => true, "weekend_hours" => "10:00-14:00", "staff_note" => "keys"}
+
+    assert {:ok, %{data: %{"journey" => %{"screen" => %{"key" => "opening_hours"}}}}} =
+             run(%{"id" => "J-2001", "draft" => draft}, "librarian-7")
+
+    assert drafts("J-2001") == [
+             %{"open_weekends" => true},
+             %{"open_weekends" => true, "weekend_hours" => "10:00-14:00"}
+           ]
+  end
+
+  # Mutation: answer `{:ok, answer}` in fixpoint/5 whatever the kept keys;
+  # the row goes red on the one call.
+  test "the function is called again while an answer shows a key the draft carries, then stops" do
+    draft = %{
+      "open_monday" => true,
+      "open_tuesday" => true,
+      "open_wednesday" => false,
+      "staff_note" => "keys"
+    }
+
+    assert {:ok, %{data: %{"journey" => %{"elements" => elements}}}} =
+             run(%{"id" => "J-7001", "draft" => draft}, "librarian-7")
+
+    assert Enum.map(elements, & &1["key"]) ==
+             ~w(open_monday open_tuesday open_wednesday open_thursday)
+
+    assert drafts("J-7001") == [
+             %{"open_monday" => true},
+             %{"open_monday" => true, "open_tuesday" => true},
+             %{"open_monday" => true, "open_tuesday" => true, "open_wednesday" => false}
+           ]
+  end
+
+  # Mutation: answer the refusal for an answer that is not a screen in
+  # fixpoint/5; the row goes red on the answer.
+  test "a function answering a state that is not a screen is answered as it is" do
+    assert run(%{"id" => "J-6001", "draft" => %{"card_kind" => "later"}}, "P-1001") ==
+             {:ok, %{data: %{"journey" => %{"reason" => "card_printing"}}}}
+
+    assert drafts("J-6001") == [%{"card_kind" => "later"}]
+  end
+
   # Mutation: drop present_draft/4's last clause and call the function
   # whatever the state; the row goes red on the function called.
   test "a Journey that is not on a screen is answered as the read, with no function call" do
@@ -126,7 +202,7 @@ defmodule RiddlerGraphQL.DraftTest do
   end
 
   # Mutation: answer `{:ok, %{}}` for `{:error, :no_such_journey}` from the
-  # draft function in present_draft/4; the row goes red on the answer.
+  # draft function in fixpoint/5; the row goes red on the answer.
   test "a draft function answering no such journey is the one refusal" do
     gone = run(%{"id" => "J-3001", "draft" => %{"opens_at" => "09:00"}}, "librarian-7")
 

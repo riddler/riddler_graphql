@@ -486,3 +486,27 @@ schema of the host's that imports it compiles; a `:draft` that is not a
 (`RiddlerGraphQL.Config.function!/2`; both in `lib/riddler_graphql/config.ex`
 at `5bc613b`). The last Consequence, a forgotten access module is a
 compile error in the host's build, holds in that form.
+
+---
+
+Noted 2026-12-01. The gap the note of 2026-11-29 on Decision 7 above
+carried to a later round is closed, by the route ruled by the operator,
+2026-11-30. Nothing above is changed.
+
+**Decision 7, the keys a draft keeps.** The host's draft function now sees
+only the responses under the keys of elements the visitor has been shown
+that are not secret questions, found by presenting to a fixpoint: the keys
+the screen `present/1` answered shows first, then the keys each of the
+function's answers shows, the function called again while an answer that
+is a screen adds a key the draft carries, and never with a key that any
+screen seen carried as a secret question
+(`RiddlerGraphQL.Resolvers.journey/4`). The loop ends: a key of the draft
+joins the kept keys once and leaves them once at most, so the function is
+called at most twice per key of the draft, plus once. It only narrows:
+every call's draft is a part of what the function was given before. So a
+secret question inside a variant's candidate that does not win under the
+stored responses never reaches the draft function, whichever candidate
+wins under the draft, and the sentence of 2026-11-29 that a host drops
+those keys itself no longer describes anything a host must do. A response
+under a key no screen has shown no longer reaches the function either, and
+one request may call it more than once.

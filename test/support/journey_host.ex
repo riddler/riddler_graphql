@@ -23,13 +23,23 @@ defmodule RiddlerGraphQL.Test.Host do
     and, inside an element of a type this package does not know, the secret
     question `pin_confirm`;
   - `"J-5001"`, a patron registration, scope `patron` `P-1001`, waiting for
-    the card to be printed.
+    the card to be printed;
+  - `"J-6001"`, a patron registration, scope `patron` `P-1001`, at the
+    `card_delivery` screen, whose variant shows a printed card's
+    `mailing_address` under the stored responses and, when `card_kind` is
+    `"digital"`, a digital card's secret question `card_pin` in its place;
+  - `"J-7001"`, a branch-library onboarding, scope `branch` `B-12`, at the
+    `opening_days` screen, which shows `open_monday` and one more weekday
+    for each response a draft carries.
 
   `present_draft/2` is the test host's draft function, named in
   `config/config.exs`. It answers the `opening_hours` screen with a
-  `weekend_hours` question beside `opens_at` when the draft's
-  `open_weekends` is `true`, answers `"J-3001"` the refusal, and answers
-  every other Journey what `present/1` answers.
+  `weekend_hours` question beside `opens_at` and `open_weekends` when the
+  draft's `open_weekends` is `true`; the `card_delivery` screen with
+  `card_pin` when the draft's `card_kind` is `"digital"`, and the card
+  printing wait when it is `"later"`; the `opening_days` screen with as
+  many weekdays as the draft carries responses, plus one; `"J-3001"` the
+  refusal; and every other Journey what `present/1` answers.
 
   `start/2` starts `"J-1002"` for the Path `patron_registration` under a
   `patron` scope, and refuses any other Path or kind.
@@ -60,6 +70,8 @@ defmodule RiddlerGraphQL.Test.Host do
       "J-3001" -> {:ok, scope("branch", "B-12"), opening_hours()}
       "J-4001" -> {:ok, scope("patron", "P-1001"), library_card()}
       "J-5001" -> {:ok, scope("patron", "P-1001"), card_printing()}
+      "J-6001" -> {:ok, scope("patron", "P-1001"), card_delivery(:printed)}
+      "J-7001" -> {:ok, scope("branch", "B-12"), opening_days(1)}
       _other -> {:error, :no_such_journey}
     end
   end
@@ -74,6 +86,8 @@ defmodule RiddlerGraphQL.Test.Host do
       {"J-2001", %{"open_weekends" => true}} -> {:ok, opening_hours_with_weekends()}
       {"J-2001", _draft} -> {:ok, opening_hours()}
       {"J-4001", _draft} -> {:ok, library_card()}
+      {"J-6001", draft} -> {:ok, card_delivery_draft(draft)}
+      {"J-7001", draft} -> {:ok, opening_days(map_size(draft) + 1)}
       _other -> {:error, :no_such_journey}
     end
   end
@@ -157,6 +171,51 @@ defmodule RiddlerGraphQL.Test.Host do
     }
   end
 
+  defp card_delivery_draft(%{"card_kind" => "digital"}), do: card_delivery(:digital)
+  defp card_delivery_draft(%{"card_kind" => "later"}), do: card_printing()
+  defp card_delivery_draft(_draft), do: card_delivery(:printed)
+
+  # The printed card's candidate wins under the stored responses; the
+  # digital card's, which asks for a PIN, wins when `card_kind` is
+  # `"digital"`. Each is shown in the variant's place, as riddler presents
+  # a variant's winner.
+  defp card_delivery(candidate) do
+    winner =
+      case candidate do
+        :printed -> %{"type" => "text_question", "key" => "mailing_address"}
+        :digital -> %{"type" => "secret_question", "key" => "card_pin", "held" => false}
+      end
+
+    %{
+      "state" => "screen",
+      "screen" => %{
+        "key" => "card_delivery",
+        "title" => "Your card",
+        "elements" => [%{"type" => "choice_question", "key" => "card_kind"}, winner],
+        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      },
+      "moves" => %{"outcomes" => ["card_chosen"], "back" => true}
+    }
+  end
+
+  @weekdays ~w(monday tuesday wednesday thursday friday saturday sunday)
+
+  defp opening_days(count) do
+    %{
+      "state" => "screen",
+      "screen" => %{
+        "key" => "opening_days",
+        "title" => "Opening days",
+        "elements" =>
+          for day <- Enum.take(@weekdays, count) do
+            %{"type" => "boolean_question", "key" => "open_" <> day}
+          end,
+        "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
+      },
+      "moves" => %{"outcomes" => ["days_set"], "back" => true}
+    }
+  end
+
   defp card_printing,
     do: %{"state" => "waiting", "reason" => "card_printing", "retry_after_ms" => 5000}
 
@@ -168,6 +227,7 @@ defmodule RiddlerGraphQL.Test.Host do
         "title" => "Opening hours",
         "elements" => [
           %{"type" => "text_question", "key" => "opens_at"},
+          %{"type" => "boolean_question", "key" => "open_weekends"},
           %{"type" => "text_question", "key" => "weekend_hours"}
         ],
         "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
@@ -182,7 +242,10 @@ defmodule RiddlerGraphQL.Test.Host do
       "screen" => %{
         "key" => "opening_hours",
         "title" => "Opening hours",
-        "elements" => [%{"type" => "text_question", "key" => "opens_at"}],
+        "elements" => [
+          %{"type" => "text_question", "key" => "opens_at"},
+          %{"type" => "boolean_question", "key" => "open_weekends"}
+        ],
         "diagnostics" => %{"missing_variables" => [], "undecidable_conditions" => []}
       },
       "moves" => %{"outcomes" => ["hours_set"], "back" => true}
