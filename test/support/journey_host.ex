@@ -30,7 +30,12 @@ defmodule RiddlerGraphQL.Test.Host do
     `"digital"`, a digital card's secret question `card_pin` in its place;
   - `"J-7001"`, a branch-library onboarding, scope `branch` `B-12`, at the
     `opening_days` screen, which shows `open_monday` and one more weekday
-    for each response a draft carries.
+    for each response a draft carries;
+  - `"J-8001"`, a patron registration, scope `patron` `P-1001`, at the
+    `card_pin` screen, whose stored responses hold the patron's PIN
+    (`stored_pin/0`, or the PIN a submit to it carried): `back/2` answers the screen that holds the PIN as
+    riddler draws it over those responses, so the answer carries the
+    question and that it is held, and nothing of the PIN.
 
   `present_draft/2` is the test host's draft function, named in
   `config/config.exs`. It answers the `opening_hours` screen with a
@@ -49,6 +54,14 @@ defmodule RiddlerGraphQL.Test.Host do
 
   alias Riddler.Finding
   alias Riddler.Journey.Scope
+  alias Riddler.Screens.Document
+
+  # A sealed handle, as a host stores a secret question's response.
+  @stored_pin "8c41-library-pin-stored-never-echoed"
+
+  @doc "The PIN `\"J-8001\"` holds among its stored responses."
+  @spec stored_pin() :: String.t()
+  def stored_pin, do: @stored_pin
 
   @impl true
   def start(path, scope) do
@@ -71,10 +84,13 @@ defmodule RiddlerGraphQL.Test.Host do
       "J-4001" -> {:ok, scope("patron", "P-1001"), library_card()}
       "J-5001" -> {:ok, scope("patron", "P-1001"), card_printing()}
       "J-6001" -> {:ok, scope("patron", "P-1001"), card_delivery(:printed)}
-      "J-7001" -> {:ok, scope("branch", "B-12"), opening_days(1)}
-      _other -> {:error, :no_such_journey}
+      other -> present_more(other)
     end
   end
+
+  defp present_more("J-7001"), do: {:ok, scope("branch", "B-12"), opening_days(1)}
+  defp present_more("J-8001"), do: {:ok, scope("patron", "P-1001"), stored_pin_screen()}
+  defp present_more(_other), do: {:error, :no_such_journey}
 
   @doc "The test host's draft function: the screen presented again against `draft`."
   @spec present_draft(String.t(), map()) :: {:ok, map()} | {:error, :no_such_journey}
@@ -100,6 +116,10 @@ defmodule RiddlerGraphQL.Test.Host do
       {"J-3001", _submit} ->
         {:error, :no_such_journey}
 
+      {"J-8001", %{"responses" => %{"library_pin" => pin}}} ->
+        Process.put({__MODULE__, :stored_pin}, pin)
+        {:ok, %{"state" => "waiting", "reason" => "card_printing", "retry_after_ms" => 5000}}
+
       {_journey, %{"responses" => %{"reminder_email" => _email}}} ->
         {:ok, %{"state" => "waiting", "reason" => "card_printing", "retry_after_ms" => 5000}}
 
@@ -124,8 +144,39 @@ defmodule RiddlerGraphQL.Test.Host do
 
     case journey do
       "J-3001" -> {:error, :no_such_journey}
+      "J-8001" -> {:ok, stored_pin_screen()}
       _journey -> {:ok, opening_hours()}
     end
+  end
+
+  # The screen that holds the PIN, drawn by riddler over stored responses
+  # that carry it: riddler answers the question held and nothing of the
+  # response.
+  defp stored_pin_screen do
+    document =
+      Document.admit(%{
+        "schema_version" => 2,
+        "id" => "patron_registration",
+        "screens" => [
+          %{
+            "key" => "card_pin",
+            "title" => "Choose a PIN",
+            "elements" => [
+              %{
+                "type" => "secret_question",
+                "key" => "library_pin",
+                "label" => "Choose a PIN for your library card",
+                "required" => true
+              }
+            ]
+          }
+        ]
+      })
+
+    stored = Process.get({__MODULE__, :stored_pin}, @stored_pin)
+    root = %{"context" => %{}, "responses" => %{"library_pin" => %{"sealed" => stored}}}
+    {:ok, answer} = Riddler.Journey.present(document, {:screen, "card_pin"}, root)
+    Map.put(answer, "moves", %{"outcomes" => ["pin_chosen"], "back" => true})
   end
 
   defp called(callback, args), do: send(self(), {:host_called, callback, args})

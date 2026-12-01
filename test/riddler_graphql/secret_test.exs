@@ -9,6 +9,7 @@ defmodule RiddlerGraphQL.SecretTest do
 
   alias Riddler.Screens.Document
   alias RiddlerGraphQL.Test.FixtureHostSchema
+  alias RiddlerGraphQL.Test.Host
 
   # The PIN a new patron chooses for a library card, typed into a secret
   # question. It crosses only as a mutation variable.
@@ -243,14 +244,119 @@ defmodule RiddlerGraphQL.SecretTest do
     refute body =~ sealed
   end
 
+  # Mutation: a `Logger.debug(inspect(args))` at the top of
+  # submit_journey/3; the row goes red on the captured log of the submit
+  # that stored the PIN.
+  # Mutation: in the test host's `stored_pin_screen/0`, put
+  # `"value" => @stored_pin` into the secret question (a host that echoes
+  # what it stored); the row goes red on the back answer carrying the PIN.
+  # Mutation: drop the `"J-8001"` clause of `back/2`; the row goes red on
+  # the answer's screen key.
+  test "a back on a Journey whose stored responses hold a secret answers nothing of it" do
+    pin = Host.stored_pin()
+
+    {result, log} =
+      with_log([level: :debug], fn ->
+        # The PIN crosses the package in a submit, the host stores it, and
+        # the back reads it from the host.
+        run(
+          @submit,
+          submit_vars("J-8001", "card_pin", "pin_chosen", %{"library_pin" => pin}),
+          "P-1001"
+        )
+
+        run(@back, %{"journey" => "J-8001", "screen" => "card_pin"}, "P-1001")
+      end)
+
+    # The answer is the screen that holds the question, held, so the
+    # absence below is read off an answer that could have carried it.
+    assert {:ok, %{data: %{"goBack" => %{"answer" => answer}}}} = result
+    assert %{"screen" => %{"key" => "card_pin"}, "elements" => [element]} = answer
+    assert %{"type" => "secret_question", "key" => "library_pin", "held" => true} = element
+
+    body = inspect(result, limit: :infinity, printable_limit: :infinity)
+    refute body =~ pin
+    refute JSON.encode!(elem(result, 1)) =~ pin
+    refute log =~ pin
+  end
+
+  # The modules every log, print and telemetry route of Elixir and Erlang
+  # goes through. Read off the syntax tree, so an alias, an import, an
+  # `apply/3` or a function capture names one as plainly as a call does.
+  @routes [
+    Logger,
+    IO,
+    :logger,
+    :error_logger,
+    :telemetry,
+    :telemetry_span,
+    :io,
+    :dbg
+  ]
+
+  # `dbg/1` is a Kernel macro with no module to name.
+  defp route_uses(source) do
+    {:ok, ast} = Code.string_to_quoted(source)
+
+    {_ast, found} =
+      Macro.prewalk(ast, [], fn
+        {:__aliases__, _meta, parts} = node, acc ->
+          if Enum.all?(parts, &is_atom/1),
+            do: {node, [Module.concat(parts) | acc]},
+            else: {node, acc}
+
+        {:dbg, _meta, args} = node, acc when is_list(args) ->
+          {node, [:dbg | acc]}
+
+        atom, acc when is_atom(atom) and atom in @routes ->
+          {atom, [atom | acc]}
+
+        node, acc ->
+          {node, acc}
+      end)
+
+    found |> Enum.filter(&(&1 in @routes)) |> Enum.uniq()
+  end
+
+  # Mutation: each route below added to a lib file in turn; the row goes
+  # red naming that file and that route.
+  test "the route scan names every log and telemetry route" do
+    probes = [
+      {"Logger.info(x)", Logger},
+      {"alias Logger, as: L\nL.info(x)", Logger},
+      {":logger.info(x)", :logger},
+      {":error_logger.info_msg(x)", :error_logger},
+      {":io.format(x)", :io},
+      {":io.put_chars(x)", :io},
+      {"IO.puts(x)", IO},
+      {"IO.binwrite(x)", IO},
+      {"IO.warn(x)", IO},
+      {":telemetry.execute(a, b, c)", :telemetry},
+      {"alias :telemetry, as: Events\nEvents.execute(a, b, c)", :telemetry},
+      {"apply(:telemetry, :execute, [a, b, c])", :telemetry},
+      {"&:telemetry.execute/3", :telemetry},
+      {"dbg(x)", :dbg},
+      {":dbg.tracer()", :dbg},
+      {":telemetry_span.start(a, b, c)", :telemetry_span}
+    ]
+
+    for {source, route} <- probes do
+      assert route in route_uses(source), "the scan misses #{inspect(source)}"
+    end
+
+    assert route_uses("Enum.map(x, & &1)") == []
+  end
+
   # Mutation: a `:telemetry.execute([:riddler_graphql, :submit], %{}, args)`
-  # in submit_journey/3; the row goes red naming that file.
+  # in submit_journey/3; the row goes red naming that file. The same for a
+  # `:logger.info/1`, an `:io.format/1`, an `IO.binwrite/1` and a call
+  # through an alias of the telemetry module.
   test "the package emits no telemetry event and logs nothing of its own" do
     emitting =
       for file <- Path.wildcard("lib/**/*.ex"),
-          source = File.read!(file),
-          source =~ ~r/:telemetry\.|Logger\.|IO\.(puts|inspect|write)/,
-          do: file
+          routes = route_uses(File.read!(file)),
+          routes != [],
+          do: {file, routes}
 
     assert emitting == []
   end
