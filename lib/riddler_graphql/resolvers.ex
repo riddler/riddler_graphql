@@ -64,23 +64,82 @@ defmodule RiddlerGraphQL.Resolvers do
   # A draft is a read: nothing is stepped and nothing is stored. A Journey
   # that is waiting or done has no screen to present again, so it is
   # answered as the read without a draft and the host's function is not
-  # called. On a screen, every response under the key of a secret question
-  # the screen carries is dropped before the host's function sees the draft.
+  # called. On a screen, the host's function sees only the responses under
+  # the keys of elements the visitor has been shown that are not a secret
+  # question, found by presenting to a fixpoint: the keys the stored screen
+  # shows first, then the keys each of the function's answers shows, until
+  # an answer adds none the draft carries.
   defp present_draft(_journey, _answer, _draft, nil), do: {:error, @draft_not_supported}
 
   defp present_draft(_journey, _answer, draft, _function) when not is_map(draft),
     do: {:error, @draft_not_object}
 
-  defp present_draft(journey, %{"state" => "screen", "screen" => screen}, draft, {module, name}) do
-    draft = Map.drop(draft, secret_keys(Map.get(screen, "elements")))
-
-    case apply(module, name, [journey, draft]) do
-      {:ok, answer} -> {:ok, answer}
-      {:error, :no_such_journey} -> {:error, @refusal}
-    end
+  defp present_draft(journey, %{"state" => "screen", "screen" => screen}, draft, function) do
+    elements = Map.get(screen, "elements")
+    fixpoint(journey, draft, function, MapSet.new(shown_keys(elements)), secret_keys(elements))
   end
 
   defp present_draft(_journey, answer, _draft, _function), do: {:ok, answer}
+
+  # One call of the host's function, with the draft's responses under the
+  # kept keys only: the keys shown so far, less every key a secret question
+  # carried on any screen seen so far. The call is made again only when its
+  # answer, a screen, changes the kept keys.
+  #
+  # It ends. The kept keys are always among the draft's own keys. A key joins
+  # them only when a screen shows it and no screen seen has carried it as a
+  # secret question, and it leaves them only when a screen carries it as one;
+  # the secret keys only grow, so a key that left never comes back. Each key
+  # of the draft therefore joins once and leaves once at most, and the
+  # function is called at most twice per key of the draft plus once. Under
+  # riddler's rule that a key is used once in a document, no shown key is
+  # ever a secret question's, nothing leaves, and the calls are at most one
+  # per draft key that a screen shows, plus one.
+  #
+  # It only narrows. The secret keys start with every secret question's key
+  # the stored screen carries, so every call's draft is a part of the draft
+  # with those keys dropped, which is all the function was ever given, and a
+  # key no screen has shown never reaches it.
+  defp fixpoint(journey, draft, {module, name} = function, shown, secret) do
+    kept = kept(draft, shown, secret)
+
+    case apply(module, name, [journey, Map.take(draft, MapSet.to_list(kept))]) do
+      {:ok, %{"state" => "screen", "screen" => screen} = answer} ->
+        elements = Map.get(screen, "elements")
+        shown = MapSet.union(shown, MapSet.new(shown_keys(elements)))
+        secret = secret ++ secret_keys(elements)
+
+        if MapSet.equal?(kept(draft, shown, secret), kept),
+          do: {:ok, answer},
+          else: fixpoint(journey, draft, function, shown, secret)
+
+      {:ok, answer} ->
+        {:ok, answer}
+
+      {:error, :no_such_journey} ->
+        {:error, @refusal}
+    end
+  end
+
+  defp kept(draft, shown, secret) do
+    draft
+    |> Map.keys()
+    |> MapSet.new()
+    |> MapSet.intersection(shown)
+    |> MapSet.difference(MapSet.new(secret))
+  end
+
+  # The keys of the elements, and of any elements an element carries, so a
+  # type a later riddler nests is walked too.
+  defp shown_keys(elements) when is_list(elements), do: Enum.flat_map(elements, &shown_key/1)
+  defp shown_keys(_none), do: []
+
+  defp shown_key(element) when is_map(element) do
+    own = if is_binary(element["key"]), do: [element["key"]], else: []
+    own ++ shown_keys(Map.get(element, "elements"))
+  end
+
+  defp shown_key(_element), do: []
 
   # The keys of the secret questions among the elements, and among any
   # elements an element carries, so a type a later riddler nests is walked

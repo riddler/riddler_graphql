@@ -53,8 +53,13 @@ defmodule RiddlerGraphQL do
   `:present`, and then calls the function with the Journey and the draft;
   the function answers `{:ok, answer}`, the screen presented again against
   the draft, or `{:error, :no_such_journey}`. Nothing is stepped and nothing
-  is stored. A response under the key of a secret question on the screen is
-  dropped from the draft before the function sees it. A Journey that is
+  is stored. The function sees only the responses under the keys of
+  elements the visitor has been shown that are not secret questions: first
+  the keys the screen shows, then, while its answer is a screen that shows
+  a further key the draft carries, the function is called again with that
+  response added, so one request may call it more than once. A response
+  under the key of a secret question never reaches it, whichever of a
+  variant's candidates carries the question. A Journey that is
   waiting or done is answered as the read without a draft, and the function
   is not called. With no `:draft` configured, a draft is answered the error
   `draft not supported`, code `DRAFT_NOT_SUPPORTED`, after the check passes;

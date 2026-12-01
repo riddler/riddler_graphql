@@ -17,9 +17,10 @@ as the client sent it; your host seals it, as riddler's guide [Seal and unseal a
 answer](https://hexdocs.pm/riddler/seal-a-secret-answer.html) shows. The
 package logs no argument and no variable, emits no telemetry of its own, and
 never puts the value in a response or an error: a presented secret question
-carries `held`, never a value. A `draft` sent to the `journey` query has
-the response under the key of each secret question on the presented screen
-dropped before your draft function sees it.
+carries `held`, never a value. A `draft` sent to the `journey` query
+reaches your draft function only under the keys of elements the visitor has
+been shown that are not secret questions, so a secret question's response
+never reaches it, whichever of a variant's candidates carries the question.
 
 What the package cannot reach is the request around it. The client sends
 the PIN inside the request your transport receives, and your transport, and
