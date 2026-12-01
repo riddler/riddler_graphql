@@ -10,6 +10,17 @@ fragment in [`changelog.d/`](https://github.com/riddler/riddler_graphql/blob/mai
 into a version section at release. See that README for the format and for when a
 change warrants an entry at all.
 
+## [0.1.1] 2026-12-01
+
+A patch release: a draft reaches the host's draft function only under the keys
+of elements the visitor has been shown that are not secret questions. The
+schema definition is unchanged from 0.1.0, and riddler `~> 0.9` is still the
+floor.
+
+### Fixed
+
+- A `draft` reaches the host's draft function only under the keys of elements the visitor has been shown that are not secret questions, so a secret question's response in a variant's candidate the screen does not yet show no longer reaches it; the function is called again for each further shown key the draft carries, so one request may call it more than once.
+
 ## [0.1.0] 2026-11-29
 
 The first release of `riddler_graphql`, the GraphQL face of riddler. It
