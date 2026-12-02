@@ -11,15 +11,17 @@ defmodule RiddlerGraphQL.Types.Answer do
 
   | `"state"` | Type | Fields |
   |---|---|---|
-  | `"screen"` | `JourneyScreen` | `screen` (`JourneyScreenInfo`: `key`, `title`), `elements: RiddlerJSON!`, `moves` (`JourneyMoves`: `outcomes`, `back`), `progress` (`JourneyProgress`: `step`, `of`) |
+  | `"screen"` | `JourneyScreen` | `screen` (`JourneyScreenInfo`: `key`, `title`), `elements: RiddlerJSON!`, `moves` (`JourneyMoves`: `outcomes`, `back`), `progress` (`JourneyProgress`: `step`, `of`), `hash` |
   | `"waiting"` | `JourneyWaiting` | `reason`, `retryAfterMs` |
   | `"done"` | `JourneyDone` | `result: RiddlerJSON` |
 
   `title` is null where the document wrote none; `progress` is null where the
-  host supplied none; `reason`, `retryAfterMs` and `result` are null where the
-  answer carries none. The screen's resolution diagnostics are on no type:
-  they describe the document and the root, which are the host's, and the host
-  reads them from the answer its own call returned.
+  host supplied none; `hash`, `reason`, `retryAfterMs` and `result` are null
+  where the answer carries none. riddler puts a `"hash"` on a screen answer
+  only for a client that names a set it supports, so a request without
+  `supports` reads a null `hash`. The screen's resolution diagnostics are on
+  no type: they describe the document and the root, which are the host's,
+  and the host reads them from the answer its own call returned.
   """
 
   use Absinthe.Schema.Notation
@@ -66,6 +68,14 @@ defmodule RiddlerGraphQL.Types.Answer do
       )
 
       middleware(MapGet, "progress")
+    end
+
+    field :hash, :string do
+      description(
+        "The SHA-256 digest of the screen answer as presented, its own hash left out, in lowercase hexadecimal, which riddler puts on a screen answer for a client that names a set it supports; null where the answer carries none."
+      )
+
+      middleware(MapGet, "hash")
     end
   end
 
