@@ -193,8 +193,8 @@ defmodule RiddlerGraphQL.SupportsTest do
     # ["riddler.screens/2"]}` in lib/riddler_graphql/resolvers.ex, so a
     # request that names no set defaults to the newest set. The test host
     # does not export present/2, so each answer is fitted with fit/2 and
-    # carries a "hash"; the GraphQL bytes cannot show it, since no package
-    # type has a field for it, but the answer the resolver hands on is no
+    # carries a "hash"; the GraphQL bytes cannot show it, since none of
+    # these queries selects `hash`, but the answer the resolver hands on is no
     # longer the host's own and the row goes red on the first assertion
     # after the byte comparison.
     test "answers the 0.1.0 response for a Journey of the previous vocabulary, byte for byte" do
