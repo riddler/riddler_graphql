@@ -123,7 +123,7 @@ argument on an existing field, and a nullable field on an existing type.
 ## Compatibility
 
 RiddlerGraphQL needs Elixir 1.18 or later (`elixir: "~> 1.18"`). It has two
-runtime dependencies: [riddler](https://hex.pm/packages/riddler) `~> 0.9`,
+runtime dependencies: [riddler](https://hex.pm/packages/riddler) `~> 0.10`,
 which presents each step of a Journey, and
 [absinthe](https://hex.pm/packages/absinthe) `~> 1.12`, the GraphQL engine.
 Nothing in the statifier family is a dependency: a host wires its execution

@@ -94,7 +94,7 @@ defmodule RiddlerGraphQL.MixProject do
   defp deps do
     [
       # Runtime
-      {:riddler, "~> 0.9"},
+      {:riddler, "~> 0.10"},
       {:absinthe, "~> 1.12"},
 
       # Dev / test

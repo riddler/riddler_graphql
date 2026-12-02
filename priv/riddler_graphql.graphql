@@ -10,18 +10,46 @@ type RootQueryType {
 
     "The visitor's unsent responses on the screen drawn, as an object keyed by element key. It steps nothing and stores nothing; a secret question's response is dropped from it before the host sees it."
     draft: RiddlerJSON
+
+    "The names of the sets of element types the client draws, such as `riddler.screens\/2`; the answer is fitted to them. Null or empty names no set, read as `riddler.screens\/1`."
+    supports: [String!]
   ): JourneyAnswer
 }
 
 type RootMutationType {
   "Starts a Journey of the Path named `path`, under the scope the client names."
-  startJourney(path: ID!, scope: JourneyScopeInput!): JourneyPayload
+  startJourney(
+    path: ID!
+
+    scope: JourneyScopeInput!
+
+    "The names of the sets of element types the client draws, such as `riddler.screens\/2`; the answer is fitted to them. Null or empty names no set, read as `riddler.screens\/1`."
+    supports: [String!]
+  ): JourneyPayload
 
   "Submits the screen `screen` of a Journey with an outcome and its responses."
-  submitJourney(journey: ID!, screen: String!, outcome: String!, responses: RiddlerJSON!): JourneyPayload
+  submitJourney(
+    journey: ID!
+
+    screen: String!
+
+    outcome: String!
+
+    responses: RiddlerJSON!
+
+    "The names of the sets of element types the client draws, such as `riddler.screens\/2`; the answer is fitted to them. Null or empty names no set, read as `riddler.screens\/1`."
+    supports: [String!]
+  ): JourneyPayload
 
   "Asks to go back from the screen `screen` of a Journey."
-  goBack(journey: ID!, screen: String!): JourneyPayload
+  goBack(
+    journey: ID!
+
+    screen: String!
+
+    "The names of the sets of element types the client draws, such as `riddler.screens\/2`; the answer is fitted to them. Null or empty names no set, read as `riddler.screens\/1`."
+    supports: [String!]
+  ): JourneyPayload
 }
 
 "What a Journey mutation answers."

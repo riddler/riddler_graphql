@@ -110,19 +110,25 @@ defmodule RiddlerGraphQL.Types.JourneyTest do
   # lib/riddler_graphql/types/journey.ex; the row goes red reading `ID`.
   # Mutation: `arg(:draft, non_null(:riddler_json))` on `journey`; the row
   # goes red reading `RiddlerJSON!` for `draft`.
-  test "the journey query takes an ID! and a nullable draft, and answers a nullable JourneyAnswer" do
+  # Mutation: `list_of(:string)` for `supports` on `journey`; the row goes
+  # red reading `[String]`.
+  test "the journey query takes an ID!, a nullable draft and a nullable supports, and answers a nullable JourneyAnswer" do
     assert root_fields("RootQueryType")["journey"] ==
-             {"JourneyAnswer", %{"id" => "ID!", "draft" => "RiddlerJSON"}}
+             {"JourneyAnswer",
+              %{"id" => "ID!", "draft" => "RiddlerJSON", "supports" => "[String!]"}}
   end
 
   # Mutation: `arg(:responses, :riddler_json)` in
   # lib/riddler_graphql/types/journey.ex; the row goes red reading
   # `RiddlerJSON` for `responses`.
+  # Mutation: drop the `supports` arg from `go_back`; the row goes red on
+  # goBack's arguments.
   test "each mutation's arguments, and each answers a nullable JourneyPayload" do
     fields = root_fields("RootMutationType")
 
     assert fields["startJourney"] ==
-             {"JourneyPayload", %{"path" => "ID!", "scope" => "JourneyScopeInput!"}}
+             {"JourneyPayload",
+              %{"path" => "ID!", "scope" => "JourneyScopeInput!", "supports" => "[String!]"}}
 
     assert fields["submitJourney"] ==
              {"JourneyPayload",
@@ -130,11 +136,13 @@ defmodule RiddlerGraphQL.Types.JourneyTest do
                 "journey" => "ID!",
                 "screen" => "String!",
                 "outcome" => "String!",
-                "responses" => "RiddlerJSON!"
+                "responses" => "RiddlerJSON!",
+                "supports" => "[String!]"
               }}
 
     assert fields["goBack"] ==
-             {"JourneyPayload", %{"journey" => "ID!", "screen" => "String!"}}
+             {"JourneyPayload",
+              %{"journey" => "ID!", "screen" => "String!", "supports" => "[String!]"}}
   end
 
   # Mutation: `field :journey, :id` on `:journey_payload` in

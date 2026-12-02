@@ -80,5 +80,24 @@ defmodule RiddlerGraphQL do
   and a back request are decoded by `Riddler.Journey.decode_submit/1` after
   the check and before the host sees them; its findings come back in the
   payload's `findings`.
+
+  ## The sets a client supports
+
+  Each root field takes an optional `supports: [String!]`, the names of the
+  sets of element types the client draws, and its answer is fitted to them
+  as `Riddler.Journey.present/3` fits a screen; a screen the sets cannot
+  draw is answered as a `JourneyWaiting` whose `reason` is
+  `unsupported_elements`. A null or empty `supports` names no set, which
+  riddler reads as `riddler.screens/1`, and the field answers what it
+  answered before the argument existed. Where the host module exports
+  `Riddler.Journey.Host`'s optional `present/2`, the field calls it with
+  `%{"supports" => names}`, or `%{}` where the client named none, for the
+  answer it hands on: the read, the screen a draft starts from, and where
+  the Journey is after `startJourney`, `submitJourney` or `goBack`, called
+  once more after the mutation's callback. Where the host does not export
+  it, the field calls `present/1` as above and, for a client that named a
+  set, fits each answer it hands on with `Riddler.Journey.fit/2`, the
+  draft function's included. The draft function is called as above in
+  either case, with the Journey and the draft.
   """
 end
