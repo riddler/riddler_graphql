@@ -510,3 +510,185 @@ wins under the draft, and the sentence of 2026-11-29 that a host drops
 those keys itself no longer describes anything a host must do. A response
 under a key no screen has shown no longer reaches the function either, and
 one request may call it more than once.
+
+---
+
+## Amendment, 2026-12-02: the sets a client supports, on every root field
+
+Status: proposed
+
+That the GraphQL transport takes "an optional supports: [String!] argument
+on journey, startJourney, submitJourney and goBack; absent means
+riddler.screens/1; no new type, no new error code" was ruled by the
+operator, 2026-11-30. That `Riddler.Journey.present/3` takes the sets in its
+options, that `Riddler.Journey.Host` gains an optional `present/2`, and that
+"a transport calls it when the host exports it, else calls present/1 and
+fits the answer itself, so 0.9.0 hosts keep working" was ruled by the
+operator, 2026-11-30. The rest - what a null or empty `supports` means
+here, which call fits the answer of each mutation, what the draft path
+calls, and what a request without the argument answers - is this entry's
+own, written 2026-12-02 at proposed.
+
+Every cite of riddler below is of the riddler-ex repository at `dc97f4d`,
+on its `main` after the commit tagged `v0.10.0` (`e3a656a`), the commit
+published on Hex as riddler 0.10.0: rd-ADR-0005's Amendment of 2026-12-01
+headed "named type sets, the sets a client supports, and the answer fitted
+to them", its Amendment of 2026-12-01 headed "a presented screen's elements
+are a tree", and `Riddler.Journey.Host`'s moduledoc, "The sets a client
+supports". This repository's code is cited by its function names, from the
+request that carries this entry; the record above is read at `bd36768`.
+
+### What the record now decides
+
+**Each of the four root fields takes `supports: [String!]`.** `journey`,
+`startJourney`, `submitJourney` and `goBack` each take an optional
+`supports`, a list of non-null strings, the names of the sets of element
+types the client draws (`RiddlerGraphQL.Types.Journey`). No type is added
+and no error code: a name the package does not know is not refused, as
+riddler refuses none, and adds no type. A null `supports` and an empty
+list each name no set, as riddler reads both, which is `riddler.screens/1`.
+
+**A host module that exports `present/2` is handed the sets for every
+answer.** Where the host module exports `Riddler.Journey.Host`'s optional
+`present/2`, each field calls it with `%{"supports" => names}`, or `%{}`
+where the client named no set, and hands its answer on as the host
+answered it (`RiddlerGraphQL.Resolvers.journey/5`):
+
+| Root field | The answer the client is handed |
+|---|---|
+| `journey` | what `present/2` answers, called in place of `present/1` |
+| `journey` with `draft` | `present/2` is called in place of `present/1` for the screen the draft starts from; the draft function's answer is handed on as the function answered it |
+| `startJourney` | after `start/2` answers, what `present/2` answers for the Journey it started |
+| `submitJourney` | after `submit/2` answers a Journey, what `present/2` answers for it |
+| `goBack` | after `back/2` answers a Journey, what `present/2` answers for it |
+
+So a mutation the host takes costs one more call of `present/2`, and its
+answer is where `present/2` says the Journey is after it. A mutation
+answered with findings is answered as before, and `present/2` is not
+called. The scope a submit and a back are checked against still comes from
+`present/1`, called before the check, as Decision 8 says.
+
+**A host module that does not export it has the answers fitted for it.**
+Where the host module does not export `present/2`, each field calls
+`present/1`, `start/2`, `submit/2`, `back/2` and the draft function as
+before, and, where the client named a set, fits each answer it hands on
+with `Riddler.Journey.fit/2` (`RiddlerGraphQL.Resolvers.journey/5`): the
+read, the draft function's answer, and the answer of each mutation's
+callback. A screen the sets cannot draw is answered with the refusal
+riddler gives for it. That fit knows the package's own sets alone, as
+riddler's Amendment of 2026-12-01 headed "named type sets" says, so a host
+whose documents carry its own kinds exports `present/2`.
+
+**A request without `supports` answers what it answered before.** Where
+the client names no set and the host module does not export `present/2`,
+no answer is fitted: each field answers byte for byte what
+riddler_graphql 0.1.1 answered for the same Journey, with the calls 0.1.1
+made. riddler already presents a screen status that names no set as
+naming `riddler.screens/1` (`Riddler.Journey.present/3`), so a host's
+answer that riddler presented is already fitted to it, and a document of
+riddler 0.9.0's vocabulary is presented as riddler 0.9.0 presented it
+(riddler's Amendment headed "named type sets", "A document of riddler
+0.9.0's vocabulary"). Fitting it again would change no such answer, and
+would refuse an answer a host built itself carrying a type riddler does
+not know, which 0.1.0 handed a client as a screen.
+
+**The refusal crosses as the `JourneyWaiting` it is.** riddler's refusal
+for a screen the sets cannot draw is a waiting answer, `"reason"`
+`"unsupported_elements"` and no `"retry_after_ms"`, and so is the one a
+host's `present/2` answers, unless the host answers its own fallback
+screen in its place. It crosses as `JourneyWaiting` with `reason`
+`unsupported_elements` and `retryAfterMs` null, the type Decision 3 names
+for every waiting answer.
+
+**What a client named is read only as the sets.** `supports` reaches the
+host module's `present/2` and riddler's `fit/2` and nothing else, and it
+is not logged.
+
+### Typespecs
+
+The GraphQL surface is the four fields' arguments, as the committed schema
+file prints them:
+
+```graphql
+journey(id: ID!, draft: RiddlerJSON, supports: [String!]): JourneyAnswer
+startJourney(path: ID!, scope: JourneyScopeInput!, supports: [String!]): JourneyPayload
+submitJourney(journey: ID!, screen: String!, outcome: String!,
+              responses: RiddlerJSON!, supports: [String!]): JourneyPayload
+goBack(journey: ID!, screen: String!, supports: [String!]): JourneyPayload
+```
+
+The options `present/2` is called with are riddler's:
+
+```elixir
+# opts: %{"supports" => [String.t()]}, or %{} where the client named none.
+@callback present(journey(), opts :: map()) ::
+            {:ok, Scope.t(), Journey.answer()} | {:error, :no_such_journey}
+```
+
+### Worked examples
+
+**Patron registration, a client that draws groups.** The library's
+patron app is built for `riddler.screens/2` and asks
+`journey(id: "J-77", supports: ["riddler.screens/2"])`. The library's host
+module exports `present/2`, which passes `"supports"` on to
+`Riddler.Journey.present/3`. The resolver calls
+`present/2("J-77", %{"supports" => ["riddler.screens/2"]})`, asks the
+check with `:present`, and the client is handed the `patron_name` screen
+with its `name_card` group kept, its question inside it. The same app's
+`submitJourney(..., supports: ["riddler.screens/2"])` is answered, after
+`submit/2`, with what `present/2` answers for where the Journey is then.
+
+**The same Journey, an older client.** An app built before the argument
+existed sends `journey(id: "J-77")`. The resolver calls
+`present/2("J-77", %{})`, and riddler, naming no set, presents the screen
+with the group replaced by a `heading` of its title and then its
+question. Were the host module one that exports no `present/2`, the
+resolver would call `present/1` and hand its answer on unfitted, as 0.1.1
+did.
+
+**A client that draws only the library's own kinds.** A kiosk names
+`supports: ["library.kinds/1"]`. No question of `patron_name` is a kind of
+that set, so riddler's answer is the refusal, and the kiosk reads
+`JourneyWaiting` with `reason` `unsupported_elements` and no
+`retryAfterMs`; a host whose `present/2` routes that refusal to a
+fallback screen of its own hands the kiosk that screen instead.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` follows riddler's test: an entry is an Amendment
+where the rule stated above answers a call one way, and this entry answers
+the same call another. Decision 6 lists each root field's arguments, and
+Decision 8's table says `journey` calls `present/1`; from this entry each
+field takes `supports`, and a host module that exports `present/2` is
+called through it in place of `present/1`, and once more after a
+mutation's callback. "What this does not decide" above leaves "an argument
+naming the element types a client supports" open; this entry decides it.
+
+### What is unchanged
+
+Decisions 1 to 5 and 9, and the record's notes, stand. The one refusal,
+`invalid journey scope`, `draft not supported` and `draft is not an
+object` are unchanged, and so is when the access check is asked: before
+every host callback that starts or steps a Journey or answers a draft, and
+before anything of an answer is returned, as Decision 8 says. For
+`journey`, the one host call made before the check is `present/2` where
+the host module exports it, in place of `present/1`, and its answer is
+returned only after the check passes; after a mutation, `present/2` is
+called once the check has passed and the callback has answered. The draft
+function is called with the Journey and
+the kept responses alone, and the keys it is handed are found as the note
+of 2026-12-01 above says, from the answers before they are fitted. Decision
+10's committed schema file carries the argument, an optional argument on
+an existing field, which Decision 10 says is not a break. Decision 11's
+floor for riddler is `~> 0.10`, the release that names the sets.
+
+### What this does not decide
+
+- The sets the draft function is handed: it is called with the Journey
+  and the draft alone, so a host module that exports `present/2` and
+  whose draft answers must be fitted fits them in that function itself.
+- A field carrying the content hash riddler puts on a screen answer to a
+  client that names a set; no package type has one.
+- What a client draws for the refusal, and what a host's fallback screen
+  holds.
+- The anonymous visitor and a subscription, as above.

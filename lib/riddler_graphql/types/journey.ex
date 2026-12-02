@@ -24,19 +24,36 @@ defmodule RiddlerGraphQL.Types.Journey do
 
   | Root field | Arguments | Answers |
   |---|---|---|
-  | `journey` | `id: ID!`, `draft: RiddlerJSON` | `JourneyAnswer` |
-  | `startJourney` | `path: ID!`, `scope: JourneyScopeInput!` | `JourneyPayload` |
-  | `submitJourney` | `journey: ID!`, `screen: String!`, `outcome: String!`, `responses: RiddlerJSON!` | `JourneyPayload` |
-  | `goBack` | `journey: ID!`, `screen: String!` | `JourneyPayload` |
+  | `journey` | `id: ID!`, `draft: RiddlerJSON`, `supports: [String!]` | `JourneyAnswer` |
+  | `startJourney` | `path: ID!`, `scope: JourneyScopeInput!`, `supports: [String!]` | `JourneyPayload` |
+  | `submitJourney` | `journey: ID!`, `screen: String!`, `outcome: String!`, `responses: RiddlerJSON!`, `supports: [String!]` | `JourneyPayload` |
+  | `goBack` | `journey: ID!`, `screen: String!`, `supports: [String!]` | `JourneyPayload` |
 
   `JourneyPayload` has three fields: `journey: ID!`, the host's name for the
   Journey; `answer: JourneyAnswer`, null when the payload answers findings;
   and `findings: [JourneyFinding!]!`, empty when the host takes the mutation.
+
+  `supports`, on each of the four, names the sets of element types the
+  client draws, such as `"riddler.screens/2"`, and the answer is fitted to
+  them as `Riddler.Journey.present/3` fits a screen: as is, with each
+  `group` and `row` the sets do not hold replaced by its children, or a
+  `JourneyWaiting` whose `reason` is `unsupported_elements`. A null or empty
+  `supports` names no set, which riddler reads as `riddler.screens/1`, and
+  the field answers what it answered before the argument existed. Where the
+  host module exports `Riddler.Journey.Host`'s optional `present/2`, every
+  answer the field hands on is what that callback answers for the names
+  sent, the screen a draft starts from and where the Journey is after a
+  mutation included, and the host fits it. Where it does not, the field
+  fits the answers of `present/1`, of the mutation's callback and of the
+  draft function with `Riddler.Journey.fit/2`, for a client that named a
+  set.
   """
 
   use Absinthe.Schema.Notation
 
   alias RiddlerGraphQL.Resolvers
+
+  @supports "The names of the sets of element types the client draws, such as `riddler.screens/2`; the answer is fitted to them. Null or empty names no set, read as `riddler.screens/1`."
 
   object :journey_queries do
     field :journey, :journey_answer do
@@ -51,6 +68,7 @@ defmodule RiddlerGraphQL.Types.Journey do
           "The visitor's unsent responses on the screen drawn, as an object keyed by element key. It steps nothing and stores nothing; a secret question's response is dropped from it before the host sees it."
       )
 
+      arg(:supports, list_of(non_null(:string)), description: @supports)
       resolve(&Resolvers.journey/3)
     end
   end
@@ -60,6 +78,7 @@ defmodule RiddlerGraphQL.Types.Journey do
       description("Starts a Journey of the Path named `path`, under the scope the client names.")
       arg(:path, non_null(:id))
       arg(:scope, non_null(:journey_scope_input))
+      arg(:supports, list_of(non_null(:string)), description: @supports)
       resolve(&Resolvers.start_journey/3)
     end
 
@@ -69,6 +88,7 @@ defmodule RiddlerGraphQL.Types.Journey do
       arg(:screen, non_null(:string))
       arg(:outcome, non_null(:string))
       arg(:responses, non_null(:riddler_json))
+      arg(:supports, list_of(non_null(:string)), description: @supports)
       resolve(&Resolvers.submit_journey/3)
     end
 
@@ -76,6 +96,7 @@ defmodule RiddlerGraphQL.Types.Journey do
       description("Asks to go back from the screen `screen` of a Journey.")
       arg(:journey, non_null(:id))
       arg(:screen, non_null(:string))
+      arg(:supports, list_of(non_null(:string)), description: @supports)
       resolve(&Resolvers.go_back/3)
     end
   end
