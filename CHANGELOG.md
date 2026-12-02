@@ -10,6 +10,24 @@ fragment in [`changelog.d/`](https://github.com/riddler/riddler_graphql/blob/mai
 into a version section at release. See that README for the format and for when a
 change warrants an entry at all.
 
+## [0.2.0] 2026-12-02
+
+A minor release: `journey`, `startJourney`, `submitJourney` and `goBack`
+take an optional `supports` argument naming the sets of element types a
+client draws, and `JourneyScreen` gains a nullable `hash` field, filled for a
+client that names a set. A request without `supports` answers as it did in
+0.1.1. The schema definition adds the argument and the field, and riddler
+`~> 0.10` is the new floor.
+
+### Added
+
+- `JourneyScreen` has a nullable `hash: String` field, the SHA-256 digest of the screen answer as presented, its own hash left out, in lowercase hexadecimal, read from the presented answer's `"hash"`: riddler puts one on a screen answer for a client that names a set it supports, so a request without `supports` reads null, as does any host answer that carries none. A query that does not select `hash` answers as before.
+- `journey`, `startJourney`, `submitJourney` and `goBack` take an optional `supports: [String!]`, the names of the sets of element types the client draws, such as `riddler.screens/2`, and the answer is fitted to them: the screen as is, the screen with each `group` and `row` the sets do not hold replaced by its children, or a `JourneyWaiting` whose `reason` is `unsupported_elements`. The sets reach a host module that exports `Riddler.Journey.Host`'s optional `present/2` through it, for the read, the screen a draft starts from and where the Journey is after a mutation; for any other host module the answers are fitted with `Riddler.Journey.fit/2`. A request without `supports`, or with an empty one, answers as it did in 0.1.1.
+
+### Changed
+
+- The package requires riddler `~> 0.10`, the first release that names the sets of element types a client supports.
+
 ## [0.1.1] 2026-12-01
 
 A patch release: a draft reaches the host's draft function only under the keys
