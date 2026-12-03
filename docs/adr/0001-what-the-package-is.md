@@ -692,3 +692,78 @@ floor for riddler is `~> 0.10`, the release that names the sets.
 - What a client draws for the refusal, and what a host's fallback screen
   holds.
 - The anonymous visitor and a subscription, as above.
+
+---
+
+## Amendment, 2026-12-03: the draft path when the host fits nothing and the client names a set
+
+Status: proposed
+
+Recorded 2026-12-03, bead rgq-051. The amendment above headed "the sets a
+client supports, on every root field" says two things of one path that
+riddler_graphql 0.2.0 does not do, and one thing of the hash that 0.2.0
+no longer leaves open. That the record says what 0.2.0 does on that path,
+with no code change, was ruled by the operator, 2026-12-03. Every cite of
+this repository below is read at the commit tagged `v0.2.0` (`4b327a4`),
+and each answer below was run there. This entry has no code half.
+
+The path is a `journey` read carrying a `draft`, for a host module that
+does not export `present/2`, from a client whose `supports` names a set.
+
+### What the record now decides
+
+**The stored screen's keys are read from the fitted answer.** On that
+path the field calls `present/1` and fits its answer with
+`Riddler.Journey.fit/2` before the draft is read (the private `read/3`
+in `RiddlerGraphQL.Resolvers`), and the keys the draft function's first
+call is handed are found from that fitted screen (the private
+`present_draft/6`). A screen riddler flattens for the client's sets is
+therefore read as flattened: a `row`'s key, which flattening drops, is
+not among the keys shown, while the keys of the questions it held are.
+The keys of each answer the draft function gives are read before that
+answer is fitted, as the amendment above says.
+
+**A refused fit never calls the draft function.** Where the sets the
+client names cannot draw the stored screen, the fitted answer is
+riddler's refusal, a waiting answer with `"reason"`
+`"unsupported_elements"`. A waiting answer has no screen to present
+again, so the field answers it, as `JourneyWaiting` with `reason`
+`unsupported_elements`, and the draft function is not called.
+
+**`JourneyScreen` carries the hash.** riddler_graphql 0.2.0's
+`JourneyScreen` has a nullable field `hash`, read from the answer's
+`"hash"` (`RiddlerGraphQL.Types.Answer`), and the committed schema file
+prints it. It is null where the answer carries none, as it does for a
+client that names no set.
+
+### Which sentences this supersedes
+
+- "the keys it is handed are found as the note of 2026-12-01 above says,
+  from the answers before they are fitted", under "What is unchanged" in
+  the amendment above: on the path above, the stored screen's keys are
+  read after `present/1`'s answer is fitted.
+- "each field calls `present/1`, `start/2`, `submit/2`, `back/2` and the
+  draft function as before", in the same amendment's paragraph on a host
+  module that does not export `present/2`: on the path above, a refused
+  fit answers the refusal and the draft function is not called.
+- "A field carrying the content hash riddler puts on a screen answer to a
+  client that names a set; no package type has one", under "What this
+  does not decide" in the same amendment: this entry drops it, since
+  `JourneyScreen.hash` decides it.
+
+### Why an amendment and not a note
+
+`docs/adr/README.md` follows riddler's test: an entry is an Amendment
+where the rule stated above answers a call one way, and this entry
+answers the same call another. The amendment above answers which keys the
+draft function is handed, and whether it is called, one way on the path
+above; this entry answers both another way.
+
+### What is unchanged
+
+Nothing under `lib/` changes, and every answer riddler_graphql 0.2.0
+gives stands. A request without `supports`, and a host module that
+exports `present/2`, take the draft path as the amendment above says, and
+a request without `supports` still answers what riddler_graphql 0.1.1
+answered. The draft function is still never handed a key no screen has
+shown, nor a key a screen seen carried as a secret question.
