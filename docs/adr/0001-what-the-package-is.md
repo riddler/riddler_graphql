@@ -725,10 +725,13 @@ answer is fitted, as the amendment above says.
 
 **A refused fit never calls the draft function.** Where the sets the
 client names cannot draw the stored screen, the fitted answer is
-riddler's refusal, a waiting answer with `"reason"`
-`"unsupported_elements"`. A waiting answer has no screen to present
-again, so the field answers it, as `JourneyWaiting` with `reason`
-`unsupported_elements`, and the draft function is not called.
+riddler's refusal. That includes a stored screen holding a host's kind,
+whatever sets the client names, that host's set among them, since
+`Riddler.Journey.fit/2` knows the package's own sets alone. The refusal
+is a waiting answer with `"reason"` `"unsupported_elements"`. A waiting
+answer has no screen to present again, so the field answers it, as
+`JourneyWaiting` with `reason` `unsupported_elements`, and the draft
+function is not called.
 
 **`JourneyScreen` carries the hash.** riddler_graphql 0.2.0's
 `JourneyScreen` has a nullable field `hash`, read from the answer's
